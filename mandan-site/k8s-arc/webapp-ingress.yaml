@@ -1,0 +1,29 @@
+# https://kubernetes.io/docs/concepts/services-networking/ingress/#the-ingress-resource
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tiny-webapp-ingress
+  namespace: my-mongodb-ns
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  labels:
+    app: tiny-webapp
+    mine: my-k8s-ex01    
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+      - tinyweb.k8s.local
+    secretName: k8s-local-secret-tls
+  rules:
+  - host: tinyweb.k8s.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: tiny-webapp-svc
+            port:
+              number: 8383

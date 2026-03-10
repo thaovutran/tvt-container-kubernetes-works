@@ -1,0 +1,126 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name:  my-mongodb-exp-dplmnt
+  namespace: new-mongo-ns
+  labels:
+    app: my-mongodb-exp
+    mine: my-k8s-ex01
+spec:
+  selector:
+    matchLabels:
+      cpnt: my-mongodb-exp-cpnt
+  replicas: 1
+  # strategy:
+  #   rollingUpdate:
+  #     maxSurge: 25%
+  #     maxUnavailable: 25%
+  #   type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: my-mongodb-exp
+        cpnt: my-mongodb-exp-cpnt
+    spec:
+      # initContainers:
+        # Init containers are exactly like regular containers, except:
+          # - Init containers always run to completion.
+          # - Each init container must complete successfully before the next one starts.
+      containers:
+      - name: my-mongodb-exp
+        image: mongo-express:latest
+        # resources:
+        #   requests:
+        #     cpu: 100m
+        #     memory: 100Mi
+        #   limits:
+        #     cpu: 100m
+        #     memory: 100Mi
+        # livenessProbe:
+        #   tcpSocket:
+        #     port: 80
+        #   initialDelaySeconds: 5
+        #   timeoutSeconds: 5
+        #   successThreshold: 1
+        #   failureThreshold: 3
+        #   periodSeconds: 10
+        # readinessProbe:
+        #   httpGet:
+        #     path: /_status/healthz
+        #     port: 80
+        #   initialDelaySeconds: 5
+        #   timeoutSeconds: 2
+        #   successThreshold: 1
+        #   failureThreshold: 3
+        #   periodSeconds: 10
+        env:
+        - name: ME_CONFIG_MONGODB_SERVER
+          # value: my-mongodb-svc
+          valueFrom:
+            configMapKeyRef:
+              name: my-mongodb-cfm
+              key: mongodb_url
+        - name: ME_CONFIG_MONGODB_ADMINUSERNAME
+          valueFrom:
+            secretKeyRef:
+              name: my-mongodb-secret
+              key: mongodb-root-username
+        - name: ME_CONFIG_MONGODB_ADMINPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: my-mongodb-secret
+              key: mongodb-root-password
+        - name: ME_CONFIG_BASICAUTH_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: my-mongodb-exp-secret
+              key: mongodb-exp-username
+        - name: ME_CONFIG_BASICAUTH_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: my-mongodb-exp-secret
+              key: mongodb-exp-password
+        ports:
+        - containerPort: 8081
+          name: my-mogoexp-port
+        volumeMounts:
+        - name: my-k8s-mnt
+          mountPath: /my-k8s-mnt
+        - name: my-custom-secret
+          mountPath: /my-cusrt-file
+      volumes:
+        - name: my-k8s-mnt
+          hostPath:
+            path: /Users/thaovtran/my-k8s-mnt
+        - name: my-custom-secret
+          hostPath:
+            path: /Users/thaovtran/my-cusrt-file
+      restartPolicy: Always
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-mongodb-exp-svc
+  namespace: new-mongo-ns
+  labels:
+    app: my-mongodb-exp
+    mine: my-k8s-ex01
+spec:
+  selector:
+    app: my-mongodb-exp
+  # type: LoadBalancer
+  type: NodePort
+  sessionAffinity: None
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
+  ports:
+  - name: my-mongodb-exp-svc-port
+    protocol: TCP
+    port: 8081
+    targetPort: 8081
+    # If you set the `spec.type` field to `NodePort` and you want a specific port number,
+    # you can specify a value in the `spec.ports[*].nodePort` field.
+    nodePort: 30810

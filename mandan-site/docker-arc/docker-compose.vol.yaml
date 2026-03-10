@@ -1,0 +1,44 @@
+services:
+  tinysite:
+    image: thaovtran/demo:tinysite-v0.4
+    ports:
+      - 3000:3000
+    environment:
+      MONGO_DB_USERNAME: admin
+      MONGO_DB_PASSWORD: password
+      MONGO_DB_SRV: mongodb
+    networks:
+      - mandan-nw
+
+  mongodb:
+    image: mongo:latest
+    ports:
+      - 27017
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - mandan-nw
+
+  mongo-express:
+    image: mongo-express:latest
+    restart: always
+    ports:
+      - 8081:8081
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: admin
+      ME_CONFIG_MONGODB_ADMINPASSWORD: password
+      ME_CONFIG_MONGODB_SERVER: mongodb
+    depends_on:
+      - mongodb
+    networks:
+      - mandan-nw
+
+volumes:
+  mongo-data:
+    driver: local
+
+networks:
+  mandan-nw:

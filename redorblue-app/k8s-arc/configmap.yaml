@@ -1,0 +1,15 @@
+kind: ConfigMap
+apiVersion: v1
+metadata:
+  name: redorblue-cfm
+  namespace: redorblue-web-ns
+  labels:
+    app: redorblue-web
+data:
+  redis-url: "redis://redorblue-redis-svc/0"
+  db-url: redorblue-db-svc
+  votes.sql: |
+    CREATE TABLE IF NOT EXISTS votes (
+        id VARCHAR(255) NOT NULL UNIQUE,
+        vote VARCHAR(255) NOT NULL
+    );

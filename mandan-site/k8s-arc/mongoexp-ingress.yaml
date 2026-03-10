@@ -1,0 +1,29 @@
+# https://kubernetes.io/docs/concepts/services-networking/ingress/#the-ingress-resource
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: my-mongoexp-ingress
+  namespace: my-mongodb-ns
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  labels:
+    app: my-mongo-express
+    mine: my-k8s-ex01    
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+      - mongodb.k8s.local
+    secretName: k8s-local-secret-tls
+  rules:
+  - host: mongodb.k8s.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: my-mongoexp-svc
+            port:
+              number: 8081

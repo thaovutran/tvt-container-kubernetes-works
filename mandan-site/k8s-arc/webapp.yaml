@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tiny-webapp-dptmnt
+  namespace: my-mongodb-ns
+  labels:
+    app: tiny-webapp
+    mine: my-k8s-ex01
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      cpnt: tiny-webapp-cpnt
+  template:
+    metadata:
+      labels:
+        app: tiny-webapp
+        svcc: tiny-webapp
+        cpnt: tiny-webapp-cpnt
+        mine: my-k8s-ex01
+    spec:
+      containers:
+      - name: tiny-webapp
+        image: thawtran/webapp:v0.3
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "500m"
+          limits:
+            memory: "256Mi"
+            cpu: "1"
+        ports:
+        - containerPort: 3000
+        env:
+        - name: USER_NAME
+          valueFrom:
+            secretKeyRef:
+              name: my-mongodb-secret
+              key: mongodb-root-username
+        - name: USER_PWD
+          valueFrom:
+            secretKeyRef:
+              name: my-mongodb-secret
+              key: mongodb-root-password
+        - name: DB_URL
+          valueFrom:
+            configMapKeyRef:
+              name: my-mongo-cfm
+              key: mongodb_url
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: tiny-webapp-svc
+  namespace: my-mongodb-ns
+  labels:
+    app: tiny-webapp
+    mine: my-k8s-ex01
+spec:
+  selector:
+    svcc: tiny-webapp
+  # type: LoadBalancer
+  # type: NodePort
+  sessionAffinity: None
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800    
+  ports:
+    - name: tiny-webapp-svc-port
+      protocol: TCP
+      port: 8383
+      targetPort: 3000
+      # nodePort: 30100

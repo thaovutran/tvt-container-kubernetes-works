@@ -1,0 +1,28 @@
+# https://kubernetes.io/docs/concepts/services-networking/ingress/#the-ingress-resource
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: redorblue-ingress
+  namespace: redorblue-web-ns
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  labels:
+    app: redorblue-web   
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+      - redorblue.k8s.local
+    secretName: k8s-local-secret-tls
+  rules:
+  - host: redorblue.k8s.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: redorblue-vote-svc
+            port:
+              number: 8080

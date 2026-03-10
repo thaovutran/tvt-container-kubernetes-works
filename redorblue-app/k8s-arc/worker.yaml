@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redorblue-worker-dplmnt
+  namespace: redorblue-web-ns
+  labels:
+    app: redorblue-web
+    cpnt: redorblue-worker-cpnt
+spec:
+  selector:
+    matchLabels:
+      cpnt: redorblue-worker-cpnt
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: redorblue-web
+        svcc: redorblue-worker
+        cpnt: redorblue-worker-cpnt
+    spec:
+      containers:
+      - name: redorblue-worker
+        image: thawtran/redorblue-web:worker-v0.3
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "500m"
+          limits:
+            memory: "256Mi"
+            cpu: "1"
+        env:
+        - name: REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: redorblue-cfm
+              key: redis-url
+        - name: DB_USER_NAME
+          valueFrom:
+            secretKeyRef:
+              name: redorblue-secret
+              key: postgres-db-username
+        - name: DB_USER_PWD
+          valueFrom:
+            secretKeyRef:
+              name: redorblue-secret
+              key: postgres-db-password
+        - name: DB_URL
+          valueFrom:
+            configMapKeyRef:
+              name: redorblue-cfm
+              key: db-url
+      restartPolicy: Always

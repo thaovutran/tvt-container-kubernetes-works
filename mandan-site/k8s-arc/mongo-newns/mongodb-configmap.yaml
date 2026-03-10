@@ -1,0 +1,10 @@
+kind: ConfigMap
+apiVersion: v1
+metadata:
+  name: my-mongodb-cfm
+  namespace: new-mongo-ns
+  labels:
+    app: my-mongodb
+    mine: my-k8s-ex01
+data:
+  mongodb_url: my-mongodb-svc.my-mongodb-ns

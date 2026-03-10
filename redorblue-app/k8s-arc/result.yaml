@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redorblue-result-dplmnt
+  namespace: redorblue-web-ns
+  labels:
+    app: redorblue-web
+    cpnt: redorblue-result-cpnt
+spec:
+  selector:
+    matchLabels:
+      cpnt: redorblue-result-cpnt
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: redorblue-web
+        svcc: redorblue-result
+        cpnt: redorblue-result-cpnt
+    spec:
+      containers:
+      - name: redorblue-result
+        image: thawtran/redorblue-web:result-v0.3
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "500m"
+          limits:
+            memory: "256Mi"
+            cpu: "1"
+        livenessProbe:
+          tcpSocket:
+            port: 8081
+          initialDelaySeconds: 5
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8081
+          initialDelaySeconds: 5
+          timeoutSeconds: 2
+          successThreshold: 1
+          failureThreshold: 3
+          periodSeconds: 10        
+        env:
+        - name: DB_USER_NAME
+          valueFrom:
+            secretKeyRef:
+              name: redorblue-secret
+              key: postgres-db-username
+        - name: DB_USER_PWD
+          valueFrom:
+            secretKeyRef:
+              name: redorblue-secret
+              key: postgres-db-password
+        - name: DB_URL
+          valueFrom:
+            configMapKeyRef:
+              name: redorblue-cfm
+              key: db-url
+        ports:
+        - containerPort: 8081
+          name: rob-result-port
+      restartPolicy: Always
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: redorblue-result-svc
+  namespace: redorblue-web-ns
+  labels:
+    app: redorblue-web
+spec:
+  selector:
+    svcc: redorblue-result
+  type: ClusterIP
+  sessionAffinity: None
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
+  ports:
+  - name: redorblue-result-svc-port
+    protocol: TCP
+    port: 8081
+    targetPort: 8081

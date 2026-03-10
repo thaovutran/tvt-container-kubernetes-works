@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redorblue-db-dplmnt
+  namespace: redorblue-web-ns
+  labels:
+    app: redorblue-web
+    cpnt: redorblue-db-cpnt
+spec:
+  selector:
+    matchLabels:
+      cpnt: redorblue-db-cpnt
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: redorblue-web
+        svcc: redorblue-db
+        cpnt: redorblue-db-cpnt
+    spec:
+      containers:
+      - name: redorblue-db
+        image: postgres:15-alpine
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "500m"
+          limits:
+            memory: "256Mi"
+            cpu: "1"
+        livenessProbe:
+          tcpSocket:
+            port: 5432
+          initialDelaySeconds: 5
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+          periodSeconds: 10
+        readinessProbe:
+          exec:
+            command: ["sh", "-c", "pg_isready -U $POSTGRES_USER"]
+          initialDelaySeconds: 5
+          timeoutSeconds: 3
+          successThreshold: 1
+          failureThreshold: 3
+          periodSeconds: 10
+        env:
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: redorblue-secret
+              key: postgres-db-username
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: redorblue-secret
+              key: postgres-db-password
+        ports:
+        - containerPort: 5432
+          name: rob-db-port
+        volumeMounts:
+        - name: seed-data
+          mountPath: /docker-entrypoint-initdb.d/
+        - name: db-data
+          mountPath: /var/lib/postgresql/data
+      volumes:
+      - name: seed-data
+        hostPath:
+          path: /Users/thaovtran/Learns/Kubernetes/redorblue-app/k8s-arc/seed-data/
+      - name: db-data
+        hostPath:
+          path: /Users/thaovtran/my-k8s-mnt/redorblue/db/
+      restartPolicy: Always
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: redorblue-db-svc
+  namespace: redorblue-web-ns
+  labels:
+    app: redorblue-web
+spec:
+  selector:
+    svcc: redorblue-db
+  type: ClusterIP
+  ports:
+  - name: redorblue-db-svc-port
+    protocol: TCP
+    port: 5432
+    targetPort: 5432

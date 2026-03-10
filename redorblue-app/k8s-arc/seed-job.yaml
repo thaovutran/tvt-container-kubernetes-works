@@ -1,0 +1,55 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: redorblue-db-seed-job
+  namespace: redorblue-web-ns
+  labels:
+    app: redorblue-web
+spec:
+  template:
+    spec:
+      containers:
+      - name: seed-db
+        image: postgres:15-alpine
+        env:
+        - name: POSTGRES_USER
+          valueFrom:
+            secretKeyRef:
+              name: redorblue-secret
+              key: postgres-db-username
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: redorblue-secret
+              key: postgres-db-password
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: redorblue-secret
+              key: postgres-db-password
+        - name: POSTGRES_DB
+          value: postgres
+        - name: POSTGRES_HOST
+          value: redorblue-db-svc
+        volumeMounts:
+        - name: seed-data
+          mountPath: /docker-entrypoint-initdb.d/votes.sql
+          subPath: votes.sql
+        # command: ["sh", "-c", "psql -h $POSTGRES_HOST -U $POSTGRES_USER -d $POSTGRES_DB -f /docker-entrypoint-initdb.d/votes.sql"]
+        command: ["sh", "-c"]
+        args:
+          - >
+            until pg_isready -h $POSTGRES_HOST -U $POSTGRES_USER; do 
+              echo waiting for postgres;
+              sleep 2;
+            done;
+            psql -h $POSTGRES_HOST -U $POSTGRES_USER -d $POSTGRES_DB -f /docker-entrypoint-initdb.d/votes.sql
+      volumes:
+      - name: seed-data
+        configMap:
+          name: redorblue-cfm
+          items:
+          - key: votes.sql
+            path: votes.sql
+      restartPolicy: OnFailure
+  backoffLimit: 4

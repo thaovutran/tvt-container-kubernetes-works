@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redorblue-vote-dplmnt
+  namespace: redorblue-web-ns
+  labels:
+    app: redorblue-web
+    cpnt: redorblue-vote-cpnt
+spec:
+  selector:
+    matchLabels:
+      cpnt: redorblue-vote-cpnt
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        app: redorblue-web
+        svcc: redorblue-vote
+        cpnt: redorblue-vote-cpnt
+    spec:
+      containers:
+      - name: redorblue-vote
+        image: thawtran/redorblue-web:vote-v0.4
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "500m"
+          limits:
+            memory: "256Mi"
+            cpu: "1"
+        livenessProbe:
+          tcpSocket:
+            port: 8080
+          initialDelaySeconds: 5
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8080
+          initialDelaySeconds: 5
+          timeoutSeconds: 2
+          successThreshold: 1
+          failureThreshold: 3
+          periodSeconds: 10
+        env:
+        - name: REDIS_URL
+          valueFrom:
+            configMapKeyRef:
+              name: redorblue-cfm
+              key: redis-url
+        ports:
+        - containerPort: 8080
+          name: rob-vote-port
+      restartPolicy: Always
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: redorblue-vote-svc
+  namespace: redorblue-web-ns
+  labels:
+    app: redorblue-web
+spec:
+  selector:
+    svcc: redorblue-vote
+  type: ClusterIP
+  sessionAffinity: None
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
+  ports:
+  - name: redorblue-vote-svc-port
+    protocol: TCP
+    port: 8080
+    targetPort: 8080

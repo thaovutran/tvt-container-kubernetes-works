@@ -1,0 +1,51 @@
+services:
+  vote:
+    build:
+      context: ./vote
+    depends_on:
+      - redis
+    environment:
+      REDIS_URL: "redis://redis:6379/0"
+    ports:
+      - "8080:8080"
+    networks:
+      - manchester-nw
+
+  result:
+    build: ./result
+    depends_on:
+      - db
+    volumes:
+      - ./result:/usr/local/app
+    ports:
+      - "8081:8081"
+      - "127.0.0.1:9229:9229"
+    networks:
+      - manchester-nw
+
+  worker:
+    build:
+      context: ./worker
+    depends_on:
+      - redis
+      - db
+    networks:
+      - manchester-nw
+
+  redis:
+    image: redis:7-alpine
+    networks:
+      - manchester-nw
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "postgres"
+    volumes:
+      - ./seed-data/:/docker-entrypoint-initdb.d/
+    networks:
+      - manchester-nw
+
+networks:
+  manchester-nw:

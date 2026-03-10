@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redorblue-redis-dplmnt
+  namespace: redorblue-web-ns
+  labels:
+    app: redorblue-web
+    cpnt: redorblue-redis-cpnt
+spec:
+  selector:
+    matchLabels:
+      cpnt: redorblue-redis-cpnt
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: redorblue-web
+        svcc: redorblue-redis
+        cpnt: redorblue-redis-cpnt
+    spec:
+      containers:
+      - name: redorblue-redis
+        image: redis:7-alpine
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "500m"
+          limits:
+            memory: "256Mi"
+            cpu: "1"
+        ports:
+        - containerPort: 6379
+          name: rob-redis-port
+        volumeMounts:
+        - name: redis-data
+          mountPath: /data
+      volumes:
+        - name: redis-data
+          hostPath:
+            path: /Users/thaovtran/my-k8s-mnt/redorblue/redis/
+      restartPolicy: Always
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: redorblue-redis-svc
+  namespace: redorblue-web-ns
+  labels:
+    app: redorblue-web
+spec:
+  selector:
+    svcc: redorblue-redis
+  type: ClusterIP
+  sessionAffinity: None
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
+  ports:
+  - name: redorblue-redis-svc-port
+    protocol: TCP
+    port: 6379
+    targetPort: 6379
